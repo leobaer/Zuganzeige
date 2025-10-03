@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Zug-Innenanzeige</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#111; color:#fff; padding:20px; }
+    .header { background:#004080; padding:10px; }
+    .ziel { font-size:32px; margin:20px 0; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding:6px; }
+    tr.aktuell { background: green; font-weight:bold; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span id="line">RB51</span> | <span id="clock"></span>
+  </div>
+
+  <div class="ziel" id="ziel"></div>
+  <table id="fahrplan"><tr><th>Plan</th><th>Aktuell</th><th>Station</th></tr></table>
+
+  <script>
+    let currentIndex = -1;
+
+    function ladeDaten() {
+      const daten = JSON.parse(localStorage.getItem("zugdaten") || "{}" );
+      return daten;
+    }
+
+    function updateClock() {
+      document.getElementById("clock").innerText = new Date().toLocaleTimeString();
+    }
+
+    function render() {
+      const daten = ladeDaten();
+      if (!daten.fahrplan) return;
+
+      document.getElementById("ziel").innerText = daten.ziel;
+      const fahrplan = daten.fahrplan;
+      const delay = daten.delay || 0;
+
+      const table = document.getElementById("fahrplan");
+      table.innerHTML = "<tr><th>Plan</th><th>Aktuell</th><th>Station</th></tr>";
+
+      fahrplan.forEach((stop, i) => {
+        const row = table.insertRow();
+        row.insertCell().innerText = stop.plan;
+        row.insertCell().innerText = "-";
+        row.insertCell().innerText = stop.halt;
+      });
+
+      setInterval(() => {
+        updateClock();
+        const now = new Date();
+        const rows = document.querySelectorAll("#fahrplan tr");
+        rows.forEach((r, i) => { if(i>0) r.classList.remove("aktuell"); });
+
+        fahrplan.forEach((stop, i) => {
+          const [h,m] = stop.plan.split(":").map(Number);
+          const planDate = new Date();
+          planDate.setHours(h, m + delay, 0, 0);
+          if (now >= planDate && currentIndex < i) {
+            currentIndex = i;
+            const row = rows[i+1];
+            row.classList.add("aktuell");
+            row.cells[1].innerText = now.toLocaleTimeString();
+          }
+        });
+      }, 1000);
+    }
+
+    render();
+    setInterval(updateClock,1000);
+  </script>
+</body>
+</html>
